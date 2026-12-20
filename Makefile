@@ -8,7 +8,7 @@ PROM_IMAGE  ?= prom/prometheus:v2.55.1
 RULES_DIR   := $(CURDIR)/monitoring/prometheus
 
 .DEFAULT_GOAL := help
-.PHONY: help install lint format test pipeline monitor findings push dashboard site serve \
+.PHONY: help install lint format test pipeline monitor findings benchmark push dashboard site serve \
         promtool up down logs check ci clean
 
 help: ## List available targets
@@ -36,6 +36,9 @@ monitor: ## Monitoring stage only, over existing batches
 
 findings: ## Reproduce the evidence of README > Technical findings
 	$(PYTHON) -m src.technical_findings
+
+benchmark: ## Inference throughput, online vs. batch (needs a pipeline run)
+	$(PYTHON) -m src.benchmark
 
 push: ## Re-send the last run's metrics to the Pushgateway
 	SENTRIX_PUSHGATEWAY=$(PUSHGATEWAY) $(PYTHON) -m src.push_metrics

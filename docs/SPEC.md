@@ -58,6 +58,7 @@ Legenda: ✅ atendido · ➕ além do pedido.
 | NF-04 | Alertas como código testado | `alerts.yml` + `alerts_test.yml` (promtool) no CI, paridade de 36 alertas com o relatório Python |
 | NF-05 | Coexistência com outras stacks | portas 3100/9190 configuráveis por variável de ambiente |
 | NF-06 | Versionamento independente | projeto (SemVer/tags), modelo (`model_metadata.json`), contrato (`_v1`) |
+| NF-07 | Capacidade de inferência medida | throughput e latência online × batch, com 1 thread e todos os núcleos, em `reports/throughput_benchmark.json` (`src/benchmark.py`, `make benchmark`). O caminho online otimizado precisa dar as mesmas probabilidades (`test_numpy_path_gives_the_same_predictions`) |
 
 ## 6. Critérios de avaliação × onde olhar
 

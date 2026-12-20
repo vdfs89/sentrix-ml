@@ -69,7 +69,7 @@ pip install -r requirements.txt
 export CREDIT_PII_SALT="um-segredo-forte"
 
 python -m src.pipeline          # ingestão → treino → simulação → monitoramento → relatórios (~30 s)
-pytest -q                       # 24 testes: contratos, drift, alertas, métricas, portal, reprodutibilidade
+pytest -q                       # 26 testes: contratos, drift, alertas, métricas, portal, reprodutibilidade, benchmark
 
 mlflow ui --backend-store-uri sqlite:///mlflow.db   # http://127.0.0.1:5000
 ```
@@ -84,9 +84,10 @@ Os mesmos alvos funcionam com `make <alvo>` (Linux, macOS, WSL e CI) e com `.\ma
 |---|---|
 | `install` | instala as dependências fixadas (`requirements.txt` + `requirements-dev.txt`) |
 | `lint` / `format` | Ruff: checagem de lint e formatação / correção automática |
-| `test` | 24 testes (pytest) |
+| `test` | 26 testes (pytest) |
 | `pipeline` / `monitor` | pipeline completo / só monitoramento (envia ao Pushgateway se a stack estiver no ar) |
 | `findings` | reproduz as evidências da seção Achados técnicos |
+| `benchmark` | mede o throughput de inferência online × batch (`reports/throughput_benchmark.json`) |
 | `promtool` | valida e testa as regras de alerta do Prometheus |
 | `up` / `down` / `logs` | sobe, derruba e acompanha a stack Docker |
 | `push` / `dashboard` | reenvia métricas / regenera o JSON do Grafana |
@@ -308,6 +309,27 @@ Duas camadas complementares, comparando cada lote de produção com a referênci
 | Taxa de default observada | label drift | variação ≥ 5 p.p. → WARNING |
 | Disparate impact por sexo | governança | < 0,80 → WARNING |
 
+### Throughput de inferência: online × batch
+
+O pipeline pontua cada lote mensal numa única chamada. Uma API de crédito em tempo real pontuaria uma proposta por requisição. `make benchmark` (`src/benchmark.py`) mede os dois regimes com o mesmo modelo e as mesmas linhas (14.965 linhas dos 6 lotes válidos; 2.000 delas pontuadas uma a uma), com 1 thread e com todos os núcleos. Resultado em `reports/throughput_benchmark.json`, junto com o hardware e as versões.
+
+Medido em Windows 10, CPU AMD de 6 núcleos, XGBoost 3.2.0:
+
+| Regime | Linhas por chamada | Threads | Linhas/s | Latência p50 por chamada | ms por 1k linhas |
+|---|---|---|---|---|---|
+| online (DataFrame de 1 linha) | 1 | 1 | 401 | 2,06 ms | 2.493 |
+| online otimizado (numpy + `inplace_predict`) | 1 | 1 | 4.013 | 0,21 ms | 249 |
+| batch | 128 | 1 | 51.866 | 2,26 ms | 19,3 |
+| batch | 2.048 | 1 | 235.539 | 8,49 ms | 4,25 |
+| batch | 2.048 | 6 | 624.538 | 3,05 ms | 1,60 |
+| batch (lote inteiro) | 14.965 | 6 | 1.222.020 | 12,1 ms | 0,82 |
+
+**Leitura:**
+* **Batch é ~3.000× mais eficiente por linha** que o online ingênuo (0,82 contra 2.493 ms por 1k linhas). Até ~128 linhas, a latência por chamada quase não muda (~2 ms): o custo é fixo por chamada, não por linha.
+* **Paralelismo só compensa em lotes grandes.** Com 2.048 linhas ou mais, 6 threads rendem 2,7× a 3,9× mais. Em chamadas pequenas não há ganho, e a disputa entre threads aumenta a variância do p95. Uma API online deve rodar com 1 thread por worker e escalar com processos (ex.: workers do Gunicorn).
+* **No online, ~90% do custo é o pandas, não o modelo.** Ver achado A9.
+* **Capacidade:** o lote mensal inteiro é pontuado em ~12 ms. Um único processo online ingênuo atende ~400 propostas/s com p95 < 3 ms; com o caminho otimizado, ~4.000/s.
+
 ### Linha do tempo dos alertas
 
 * **2025-09** — bloqueio do lote corrompido (CRITICAL) + primeiro WARNING de PSI.
@@ -494,6 +516,22 @@ O primeiro deploy do portal mostrou AUCs um pouco diferentes das do README: dez/
 
 ---
 
+### A9 — Na inferência online, o pandas custa 10× mais que o modelo
+
+O benchmark de throughput mostrou que pontuar 1 linha leva ~2 ms, quase o mesmo que pontuar 128. Isolando as etapas de uma chamada de 1 linha (1 thread, 2.000 chamadas):
+
+| Caminho | Latência média |
+|---|---|
+| `XGBClassifier.predict_proba` com DataFrame de 1 linha | 2,29 ms |
+| `XGBClassifier.predict_proba` com array numpy | 0,32 ms |
+| `Booster.inplace_predict` com array numpy float32 | 0,22 ms |
+
+**A conversão do DataFrame para a estrutura interna do XGBoost é ~90% do tempo.** O caminho numpy com `inplace_predict` é ~10× mais rápido e dá **exatamente as mesmas probabilidades** (diferença máxima 0,0 nas 14.965 linhas, checada pelo benchmark e por teste).
+
+**Custo da otimização:** sem o DataFrame, o modelo deixa de conferir os nomes das colunas. Uma API que use esse caminho precisa garantir a ordem das features de `config.FEATURES` antes de montar o array. Esse é o papel do contrato de dados (schema estrito, R9). No batch o ganho é irrelevante: o custo fixo se dilui entre milhares de linhas.
+
+---
+
 ## Lições aprendidas
 
 1. **Drift de entrada não basta.** O alerta mais valioso (AUC −0,08 em 2025-11) veio da performance com labels, um mês antes de o PSI ficar crítico.
@@ -523,6 +561,8 @@ O primeiro deploy do portal mostrou AUCs um pouco diferentes das do README: dez/
 │   ├── push_metrics.py      # reenvia o último run ao Pushgateway
 │   ├── portal.py            # portal HTML do GitHub Pages
 │   ├── technical_findings.py # evidências da seção Achados técnicos
+│   ├── reproducibility.py   # checagem de reprodutibilidade contra a evidência versionada
+│   ├── benchmark.py         # throughput de inferência online × batch
 │   └── pipeline.py          # orquestração ponta a ponta
 ├── tests/                   # pytest
 ├── reports/                 # dashboard, Evidently, drift tables, alertas, métricas
@@ -544,7 +584,7 @@ O primeiro deploy do portal mostrou AUCs um pouco diferentes das do README: dez/
 
 | O quê | Versão | Onde |
 |---|---|---|
-| Projeto SENTRIX | **1.5.3** ([SemVer](https://semver.org/lang/pt-BR/)) | tags git `v1.0.0` … `v1.5.3` e [Releases](https://github.com/vdfs89/sentrix-ml/releases) · `pyproject.toml` · `src/__init__.py` · [`CHANGELOG.md`](CHANGELOG.md) |
+| Projeto SENTRIX | **1.6.0** ([SemVer](https://semver.org/lang/pt-BR/)) | tags git `v1.0.0` … `v1.6.0` e [Releases](https://github.com/vdfs89/sentrix-ml/releases) · `pyproject.toml` · `src/__init__.py` · [`CHANGELOG.md`](CHANGELOG.md) |
 | Modelo `credit-scoring-xgb` | 1.0.0 | `models/model_metadata.json` + MLflow (com hash SHA-256 dos dados de treino) |
 | Contrato de dados | `credit_scoring_input_contract_v1` | `src/contracts.py` |
 | Python | 3.11 | CI e ambiente local |

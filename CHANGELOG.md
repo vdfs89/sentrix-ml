@@ -6,6 +6,17 @@ Versões independentes:
 - **Projeto SENTRIX** — tags git `vX.Y.Z` e `src/__init__.py::__version__`.
 - **Modelo** `credit-scoring-xgb` — `models/model_metadata.json::version` (muda só quando o modelo é retreinado).
 
+## [1.6.0] — 2026-12-19
+
+### Adicionado
+- `src/benchmark.py` e alvo `make benchmark`: baseline de throughput de inferência **online × batch** (lotes de 8 a 14.965 linhas), com 1 thread e com todos os núcleos. Salva linhas/s, latência p50/p95/p99 e ms por 1k linhas em `reports/throughput_benchmark.json`, junto com o hardware e as versões.
+- README › Etapa 3: seção **Throughput de inferência**. Batch é ~3.000× mais eficiente por linha que o online ingênuo; paralelismo só compensa a partir de ~2.048 linhas.
+- Achado técnico **A9**: na inferência online, a conversão do DataFrame custa ~90% da chamada. Numpy com `Booster.inplace_predict` é ~10× mais rápido e dá as mesmas probabilidades.
+- Requisito NF-07 na SPEC e 2 testes (agora são 26).
+
+### Documentação
+- `reproducibility.py` e `benchmark.py` na estrutura do repositório do README.
+
 ## [1.5.3] — 2026-12-19
 
 ### Corrigido
@@ -100,6 +111,7 @@ Versões independentes:
 - README com governança e LGPD e CI no GitHub Actions.
 - Identidade SENTRIX e capa.
 
+[1.6.0]: https://github.com/vdfs89/sentrix-ml/compare/v1.5.3...v1.6.0
 [1.5.3]: https://github.com/vdfs89/sentrix-ml/compare/v1.5.2...v1.5.3
 [1.5.2]: https://github.com/vdfs89/sentrix-ml/compare/v1.5.1...v1.5.2
 [1.5.1]: https://github.com/vdfs89/sentrix-ml/compare/v1.5.0...v1.5.1

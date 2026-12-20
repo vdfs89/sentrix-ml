@@ -39,6 +39,7 @@ $Targets = [ordered]@{
     pipeline  = @{ Desc = "Full pipeline (pushes metrics if the stack is up)"; Run = { Invoke-Pushing @("-m", "src.pipeline") } }
     monitor   = @{ Desc = "Monitoring stage only, over existing batches"; Run = { Invoke-Pushing @("-m", "src.pipeline", "--monitor") } }
     findings  = @{ Desc = "Reproduce the evidence of README > Technical findings"; Run = { Invoke-Step $Python @("-m", "src.technical_findings") } }
+    benchmark = @{ Desc = "Inference throughput, online vs. batch (needs a pipeline run)"; Run = { Invoke-Step $Python @("-m", "src.benchmark") } }
     push      = @{ Desc = "Re-send the last run's metrics to the Pushgateway"; Run = { Invoke-Pushing @("-m", "src.push_metrics") } }
     dashboard = @{ Desc = "Regenerate the Grafana dashboard JSON from code"; Run = { Invoke-Step $Python @("monitoring/grafana/generate_dashboard.py") } }
     site      = @{ Desc = "Build the GitHub Pages portal into site/ (needs a pipeline run)"; Run = { Invoke-Step $Python @("-m", "src.portal") } }
