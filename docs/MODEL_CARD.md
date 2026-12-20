@@ -87,3 +87,95 @@ Importância das features (gain): `pay_0` 33%, `pay_2` 19%, `pay_3` 8%, `pay_5` 
 
 * **Gatilho:** `SentrixConceptDrift` **ou** `SentrixDatasetDrift` por 2 lotes consecutivos.
 * **Processo:** retreinar com janela recente rotulada. Registrar o modelo challenger no MLflow e comparar AUC, calibração e fairness (sexo **e** idade) com o champion no mesmo holdout recente. A promoção exige aprovação humana e incremento de versão (patch para retreino com os mesmos dados e features, minor para novas features, major para mudança de algoritmo ou de contrato).
+* **Operação automática:** desenho na seção 9.
+
+## 9. Operação do retreino reativo (desenho)
+
+> **Status:** desenho de arquitetura, ainda **não implementado**. Hoje o SENTRIX detecta e alerta (seção 5), e o cron mensal do CI roda o monitoramento. Esta seção descreve como a política da seção 8 seria executada automaticamente, sem perder o controle humano.
+
+### 9.1 Por que reativo, e não só agendado
+
+| Estratégia | Quando dispara | Problema para este modelo |
+|---|---|---|
+| Agendada (cron) | todo mês, com ou sem degradação | retreina à toa nos meses estáveis (jul–set) e espera o próximo ciclo quando o choque chega |
+| Por evento | quando chega um lote novo | resolve a ingestão, não a decisão de retreinar |
+| **Reativa (monitoring-driven)** | quando o monitoramento comprova degradação | **escolhida:** retreina só quando há evidência, e a evidência fica registrada |
+
+O cenário simulado mostra o motivo: a AUC ficou estável até setembro e caiu para 0,700 em novembro e 0,683 em dezembro. Um cron trimestral teria retreinado em setembro sem necessidade e só voltaria a retreinar em dezembro.
+
+### 9.2 Orquestração no Airflow
+
+Duas DAGs, separadas para que o retreino tenha histórico, permissões e aprovação próprios.
+
+**`sentrix_monitoring`** é agendada mensalmente **e** disparada pela chegada do lote (sensor no arquivo do lote ou *dataset/asset* do Airflow), para que um lote atrasado não se perca:
+
+```text
+wait_for_batch ─▶ validate_contract ─┬─▶ quarantine_batch              (violação: para aqui, sem retreino)
+                                     └─▶ detect_drift ─▶ evaluate_performance ─▶ push_metrics ─▶ decide_retrain
+                                                                                                  ├─▶ skip
+                                                                                                  └─▶ trigger_retrain
+```
+
+**`sentrix_retrain`** não tem agendamento e só roda quando é disparada:
+
+```text
+build_training_window ─▶ validate_contract ─▶ train_challenger ─▶ evaluate_gates ─┬─▶ reject (registra o motivo)
+                                                                                  └─▶ wait_human_approval ─▶ promote ─▶ notify
+```
+
+| Tarefa | Reaproveita | O que faz |
+|---|---|---|
+| `validate_contract` | `src/validation.py`, `src/contracts.py` | aplica R1–R10; lote inválido vai para a quarentena |
+| `detect_drift` | `src/drift_detection.py` | PSI e KS por feature, PSI do score, relatório Evidently |
+| `evaluate_performance` | `src/drift_detection.py`, `src/fairness.py` | AUC e default observado quando os labels chegam; disparate impact |
+| `push_metrics` | `src/monitoring.py` | métricas para o Pushgateway e o Prometheus |
+| `train_challenger` | `src/train.py` | treina e registra uma nova versão no MLflow Model Registry com o alias `challenger` |
+| `promote` | MLflow Model Registry | move o alias `champion` para a nova versão |
+
+**Por que Airflow e não cron:** cada tarefa tem retry com backoff e é idempotente por mês de referência (reprocessar 2025-11 sobrescreve o mesmo resultado). O backfill recupera meses perdidos, a interface mostra onde a execução parou, e o disparo de uma DAG pela outra fica registrado, com o motivo.
+
+### 9.3 Regra de disparo (`decide_retrain`)
+
+A tarefa aplica a seção 8 sobre os alertas do lote e o histórico guardado no MLflow:
+
+1. **Contrato violado nunca dispara retreino.** Dado ruim não é dado novo: o lote `2025-09_upstream_bug` vai para a quarentena e fica fora da janela de treino.
+2. `concept_drift_performance` **ou** `dataset_drift` CRITICAL em **2 lotes consecutivos** dispara `sentrix_retrain` (`TriggerDagRunOperator`). Um lote isolado gera alerta, mas não retreino.
+3. **A análise causal escolhe a resposta.** Deslocamento por data drift com AUC preservada pede **recalibração** (ajustar as probabilidades sem trocar o modelo). Perda de AUC por concept drift pede **retreino**.
+
+**No cenário simulado:** `concept_drift_performance` fica CRITICAL em 2025-11 (queda de AUC de 0,082) e em 2025-12 (queda de 0,099), então o gatilho dispararia no lote de **2025-12**. `dataset_drift` aparece só em dezembro e, sozinho, não dispararia. Como a análise causal atribui cerca de 78% da perda de AUC ao concept drift, a resposta é retreinar.
+
+**Latência dos labels:** o default só é observado no mês seguinte. A tarefa `evaluate_performance` espera os labels antes de calcular a AUC, então a avaliação de desempenho de um lote roda com um mês de atraso. Nesse intervalo, o PSI do score, que não depende de label, funciona como alerta antecipado.
+
+**Alternativa considerada:** um webhook do Alertmanager chamando a API REST do Airflow para criar uma execução de `sentrix_retrain`. Ficou como segunda opção porque a regra dos 2 lotes consecutivos e a leitura da análise causal são mais fáceis de auditar dentro da DAG do que numa regra de roteamento de alertas.
+
+### 9.4 Quality gates (`evaluate_gates`)
+
+Cumpre o papel do Evaluator do TFX: o challenger só segue para aprovação se passar em **todos** os critérios, medidos no **mesmo holdout recente** do champion.
+
+| Critério | Regra | Por quê |
+|---|---|---|
+| Discriminação | AUC do challenger ≥ AUC do champion + 0,01 | precisa ser melhor, não só diferente |
+| Calibração | Brier score ≤ o do champion | o threshold é política fixa (0,23), então a probabilidade precisa continuar calibrada |
+| Política de crédito | variação da aprovação ≤ 5 p.p. com o threshold fixo de 0,23 | impede que a política de concessão mude sozinha (achado A8) |
+| Fairness por sexo | disparate impact ≥ 0,80 | regra dos 4/5 |
+| Fairness por idade | razão de aprovação 50+ / 30–39 ≥ 0,80 ou, enquanto a ação da seção 6 não for concluída, não pior que a do champion (0,76) | risco de proxy já identificado |
+| Fatias | nenhuma queda de AUC ≥ 0,05 em relação ao champion por mês, sexo, faixa etária ou novo perfil (21–29 anos, limite baixo) | uma média boa pode esconder um segmento pior |
+| Linhagem | contrato R1–R10 aprovado e hash dos dados de treino registrado | reprodutibilidade e auditoria |
+
+Um challenger reprovado fica registrado no MLflow com o motivo, e o champion continua em produção.
+
+### 9.5 Aprovação humana e promoção
+
+* `wait_human_approval` é um sensor que espera a aprovação registrada como tag na versão do modelo no MLflow (quem aprovou e quando). Sem aprovação no prazo, a execução expira e o champion continua.
+* Quem aprova é o time de risco de crédito, com o relatório dos gates anexado à execução. Isso sustenta o direito de revisão (LGPD art. 20) e a governança do modelo.
+* A promoção move o alias `champion` para a nova versão. O **rollback** move o alias de volta para a versão anterior, sem retreinar.
+* A versão do modelo segue a seção 8, e o Model Card é atualizado na mesma entrega.
+
+### 9.6 Observabilidade do próprio retreino
+
+| Sinal | Onde |
+|---|---|
+| execuções de `sentrix_retrain`: disparadas, aprovadas, rejeitadas, expiradas | métricas do Airflow e Pushgateway |
+| motivo de cada disparo (alertas e meses) | configuração da execução no Airflow e tags no MLflow |
+| resultado de cada gate | métricas da execução no MLflow (`sentrix-training`) |
+| versão em produção | alias `champion` no MLflow; as métricas de referência do novo champion substituem as do gauge `credit_model_baseline` no Grafana |

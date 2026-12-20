@@ -352,7 +352,7 @@ Resultados (`reports/causal_analysis.json`):
 
 **Prescrição:**
 * Concept drift não se resolve recalibrando: **retreinar com dados rotulados recentes** (janela deslizante ou ponderada) e incluir variáveis de capacidade de pagamento sensíveis a ciclo econômico (ex.: utilização do limite `bill_amt/limit_bal`, comprometimento de renda).
-* Gatilho de retreino: alerta CRITICAL de `concept_drift_performance` **ou** `dataset_drift` por 2 meses seguidos, com aprovação humana (champion/challenger no MLflow antes da promoção).
+* Gatilho de retreino: alerta CRITICAL de `concept_drift_performance` **ou** `dataset_drift` por 2 meses seguidos, com aprovação humana (champion/challenger no MLflow antes da promoção). Desenho da operação no Airflow (DAGs, regra de disparo e quality gates): [Model Card](docs/MODEL_CARD.md) § 9.
 * Enquanto não retreina: política conservadora temporária (subir o threshold para os segmentos com utilização > 50%) e revisão manual das propostas na fronteira de decisão.
 
 ---
@@ -544,7 +544,7 @@ O primeiro deploy do portal mostrou AUCs um pouco diferentes das do README: dez/
 
 | O quê | Versão | Onde |
 |---|---|---|
-| Projeto SENTRIX | **1.5.0** ([SemVer](https://semver.org/lang/pt-BR/)) | tags git `v1.0.0` … `v1.5.0` e [Releases](https://github.com/vdfs89/sentrix-ml/releases) · `pyproject.toml` · `src/__init__.py` · [`CHANGELOG.md`](CHANGELOG.md) |
+| Projeto SENTRIX | **1.5.1** ([SemVer](https://semver.org/lang/pt-BR/)) | tags git `v1.0.0` … `v1.5.1` e [Releases](https://github.com/vdfs89/sentrix-ml/releases) · `pyproject.toml` · `src/__init__.py` · [`CHANGELOG.md`](CHANGELOG.md) |
 | Modelo `credit-scoring-xgb` | 1.0.0 | `models/model_metadata.json` + MLflow (com hash SHA-256 dos dados de treino) |
 | Contrato de dados | `credit_scoring_input_contract_v1` | `src/contracts.py` |
 | Python | 3.11 | CI e ambiente local |

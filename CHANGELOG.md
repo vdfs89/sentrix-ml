@@ -6,6 +6,11 @@ Versões independentes:
 - **Projeto SENTRIX** — tags git `vX.Y.Z` e `src/__init__.py::__version__`.
 - **Modelo** `credit-scoring-xgb` — `models/model_metadata.json::version` (muda só quando o modelo é retreinado).
 
+## [1.5.1] — 2026-12-19
+
+### Documentação
+- Model Card § 9: desenho da operação do **retreino reativo** (monitoring-driven) no Airflow. Cobre as DAGs `sentrix_monitoring` e `sentrix_retrain`, a regra de disparo (2 lotes CRITICAL consecutivos, contrato violado nunca dispara, análise causal escolhe entre recalibrar e retreinar), os quality gates do challenger (AUC, calibração, aprovação com threshold fixo, fairness por sexo e idade, fatias, linhagem), a aprovação humana, a promoção e o rollback por alias no MLflow. Ainda não implementado; no cenário simulado o gatilho dispararia no lote de 2025-12.
+
 ## [1.5.0] — 2026-11-25
 
 ### Adicionado
@@ -85,6 +90,7 @@ Versões independentes:
 - README com governança e LGPD e CI no GitHub Actions.
 - Identidade SENTRIX e capa.
 
+[1.5.1]: https://github.com/vdfs89/sentrix-ml/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/vdfs89/sentrix-ml/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/vdfs89/sentrix-ml/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/vdfs89/sentrix-ml/compare/v1.2.1...v1.3.0
