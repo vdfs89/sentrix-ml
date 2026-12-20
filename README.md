@@ -544,7 +544,7 @@ O primeiro deploy do portal mostrou AUCs um pouco diferentes das do README: dez/
 
 | O quê | Versão | Onde |
 |---|---|---|
-| Projeto SENTRIX | **1.5.1** ([SemVer](https://semver.org/lang/pt-BR/)) | tags git `v1.0.0` … `v1.5.1` e [Releases](https://github.com/vdfs89/sentrix-ml/releases) · `pyproject.toml` · `src/__init__.py` · [`CHANGELOG.md`](CHANGELOG.md) |
+| Projeto SENTRIX | **1.5.2** ([SemVer](https://semver.org/lang/pt-BR/)) | tags git `v1.0.0` … `v1.5.2` e [Releases](https://github.com/vdfs89/sentrix-ml/releases) · `pyproject.toml` · `src/__init__.py` · [`CHANGELOG.md`](CHANGELOG.md) |
 | Modelo `credit-scoring-xgb` | 1.0.0 | `models/model_metadata.json` + MLflow (com hash SHA-256 dos dados de treino) |
 | Contrato de dados | `credit_scoring_input_contract_v1` | `src/contracts.py` |
 | Python | 3.11 | CI e ambiente local |

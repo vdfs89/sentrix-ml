@@ -55,6 +55,30 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/baseline"
           cp reports/monitoring_records.json reports/alerts.json models/model_metadata.json "$RUNNER_TEMP/baseline/"
+      # The raw dataset comes from OpenML. A 404 from OpenML broke the scheduled run of
+      # 2026-12-02, so the raw file is cached and, on a cache miss, downloaded with retries.
+      # GitHub evicts caches unused for 7 days, so the monthly run usually misses the
+      # cache and relies on the retries.
+      - name: Restore raw dataset cache (OpenML 42477)
+        id: raw-cache
+        uses: actions/cache@v4
+        with:
+          path: data/raw/credit_default_raw.csv
+          key: openml-42477-raw-v1
+      - name: Download raw dataset with retries (cache miss only)
+        if: steps.raw-cache.outputs.cache-hit != 'true'
+        run: |
+          for attempt in 1 2 3 4; do
+            if python -c "from src.ingestion import download_raw; download_raw()"; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 4 ]; then
+              echo "::warning::OpenML download failed (attempt $attempt/4), retrying in $((attempt * 60))s"
+              sleep $((attempt * 60))
+            fi
+          done
+          echo "::error::OpenML dataset 42477 unavailable after 4 attempts"
+          exit 1
       - name: Full sustainment pipeline (no Pushgateway in CI)
         run: make pipeline PUSHGATEWAY=
       - name: Reproducibility check vs. versioned evidence (README > A8)

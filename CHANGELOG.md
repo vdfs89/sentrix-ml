@@ -6,6 +6,11 @@ Versões independentes:
 - **Projeto SENTRIX** — tags git `vX.Y.Z` e `src/__init__.py::__version__`.
 - **Modelo** `credit-scoring-xgb` — `models/model_metadata.json::version` (muda só quando o modelo é retreinado).
 
+## [1.5.2] — 2026-12-19
+
+### Corrigido
+- **CI agendado frágil ao OpenML.** A execução mensal de 2026-12-02 falhou com `HTTP Error 404` ao baixar o dataset 42477. O dataset bruto agora fica em cache no CI (`actions/cache`) e, quando o cache está vazio, é baixado com até 4 tentativas e espera crescente (1, 2 e 3 minutos). O GitHub descarta caches sem uso há 7 dias, então a execução mensal costuma depender das novas tentativas.
+
 ## [1.5.1] — 2026-12-19
 
 ### Documentação
@@ -90,6 +95,7 @@ Versões independentes:
 - README com governança e LGPD e CI no GitHub Actions.
 - Identidade SENTRIX e capa.
 
+[1.5.2]: https://github.com/vdfs89/sentrix-ml/compare/v1.5.1...v1.5.2
 [1.5.1]: https://github.com/vdfs89/sentrix-ml/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/vdfs89/sentrix-ml/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/vdfs89/sentrix-ml/compare/v1.3.0...v1.4.0
