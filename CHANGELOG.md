@@ -6,6 +6,11 @@ Versões independentes:
 - **Projeto SENTRIX** — tags git `vX.Y.Z` e `src/__init__.py::__version__`.
 - **Modelo** `credit-scoring-xgb` — `models/model_metadata.json::version` (muda só quando o modelo é retreinado).
 
+## [1.5.3] — 2026-12-19
+
+### Corrigido
+- README › Análise causal › Prescrição: a política conservadora temporária dizia para **subir** o threshold, o que aprovaria mais clientes. Como a regra é PD ≥ threshold → recusa, a política conservadora é **baixar** o threshold nos segmentos com utilização > 50%.
+
 ## [1.5.2] — 2026-12-19
 
 ### Corrigido
@@ -95,6 +100,7 @@ Versões independentes:
 - README com governança e LGPD e CI no GitHub Actions.
 - Identidade SENTRIX e capa.
 
+[1.5.3]: https://github.com/vdfs89/sentrix-ml/compare/v1.5.2...v1.5.3
 [1.5.2]: https://github.com/vdfs89/sentrix-ml/compare/v1.5.1...v1.5.2
 [1.5.1]: https://github.com/vdfs89/sentrix-ml/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/vdfs89/sentrix-ml/compare/v1.4.0...v1.5.0
