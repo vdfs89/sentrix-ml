@@ -6,6 +6,12 @@ Versões independentes:
 - **Projeto SENTRIX** — tags git `vX.Y.Z` e `src/__init__.py::__version__`.
 - **Modelo** `credit-scoring-xgb` — `models/model_metadata.json::version` (muda só quando o modelo é retreinado).
 
+## [1.6.1] — 2026-12-24
+
+### Removido
+- Marcadores de link externo ainda sem conteúdo no README, na SPEC e no portal, e a variável de CI que os alimentava.
+- `.gitignore` passa a cobrir arquivos de mídia locais.
+
 ## [1.6.0] — 2026-12-19
 
 ### Adicionado
@@ -111,6 +117,7 @@ Versões independentes:
 - README com governança e LGPD e CI no GitHub Actions.
 - Identidade SENTRIX e capa.
 
+[1.6.1]: https://github.com/vdfs89/sentrix-ml/compare/v1.6.0...v1.6.1
 [1.6.0]: https://github.com/vdfs89/sentrix-ml/compare/v1.5.3...v1.6.0
 [1.5.3]: https://github.com/vdfs89/sentrix-ml/compare/v1.5.2...v1.5.3
 [1.5.2]: https://github.com/vdfs89/sentrix-ml/compare/v1.5.1...v1.5.2

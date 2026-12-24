@@ -197,7 +197,6 @@ code {{ background:var(--panel2); padding:1px 6px; border-radius:4px; font-size:
 .btns {{ display:flex; flex-wrap:wrap; gap:10px; }}
 .btn {{ display:inline-block; padding:9px 16px; border-radius:8px; border:1px solid var(--line); background:var(--panel); color:var(--fg); font-weight:600; font-size:14px; }}
 .btn.primary {{ background:linear-gradient(90deg,var(--blue),var(--cyan)); border:0; color:#04101f; }}
-.btn.ghost {{ color:var(--muted); cursor:default; }}
 .kpis {{ display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; margin:28px 0; }}
 .kpi {{ background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:16px; display:flex; flex-direction:column; }}
 .kl {{ color:var(--muted); font-size:13px; }} .kv {{ font-size:26px; font-weight:700; margin:2px 0; }} .ks {{ color:var(--muted); font-size:12px; }}

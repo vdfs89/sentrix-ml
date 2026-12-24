@@ -21,3 +21,9 @@ site/
 
 # Private notes (not published)
 docs/private/
+*.mp4
+*.mov
+*.mkv
+*.avi
+*.webm
+*.srt
