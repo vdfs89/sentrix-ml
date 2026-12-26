@@ -18,7 +18,7 @@ Uma fintech de crédito tem um modelo de *credit scoring* em produção. Com inf
 |---|---|---|
 | 1. Validação de dados | Contrato **Pandera** com 10 regras rígidas, gate que bloqueia e coloca em quarentena lotes ruins | `src/contracts.py`, `data/quarantine/*`, alerta `ingestion_blocked` |
 | 2. Drift | Simulação de 6 meses de produção (data drift + concept drift), PSI + KS próprios e relatórios **Evidently AI** | `reports/evidently/drift_report_<mês>.html`, `reports/drift_tables/*.csv` |
-| 3. Observabilidade | Logs estruturados JSON, **MLflow** (treino + monitoramento por lote), stack **Pushgateway → Prometheus → Grafana** como código, 11 regras de alerta testadas com `promtool` | `logs/pipeline.jsonl`, `mlflow.db`, `docker-compose.yml`, `monitoring/`, `reports/monitoring_dashboard.html` |
+| 3. Observabilidade | Logs estruturados JSON, **MLflow** (treino + monitoramento por lote), stack **Pushgateway → Prometheus → Grafana** como código, 13 regras de alerta testadas com `promtool` | `logs/pipeline.jsonl`, `mlflow.db`, `docker-compose.yml`, `monitoring/`, `reports/monitoring_dashboard.html` |
 | 4. Governança | Privacy by Design (pseudonimização, minimização, schema estrito), plano LGPD, auditoria de viés, análise causal | este README, `reports/causal_analysis.json` |
 
 🌐 **Portal do projeto:** https://vdfs89.github.io/sentrix-ml/ — dashboard de monitoramento e relatórios Evidently de cada mês, publicados pelo CD
@@ -69,7 +69,7 @@ pip install -r requirements.txt
 export CREDIT_PII_SALT="um-segredo-forte"
 
 python -m src.pipeline          # ingestão → treino → simulação → monitoramento → relatórios (~30 s)
-pytest -q                       # 26 testes: contratos, drift, alertas, métricas, portal, reprodutibilidade, benchmark
+pytest -q                       # 31 testes: contratos, drift, alertas, métricas, infraestrutura, portal, reprodutibilidade, benchmark
 
 mlflow ui --backend-store-uri sqlite:///mlflow.db   # http://127.0.0.1:5000
 ```
@@ -84,7 +84,7 @@ Os mesmos alvos funcionam com `make <alvo>` (Linux, macOS, WSL e CI) e com `.\ma
 |---|---|
 | `install` | instala as dependências fixadas (`requirements.txt` + `requirements-dev.txt`) |
 | `lint` / `format` | Ruff: checagem de lint e formatação / correção automática |
-| `test` | 26 testes (pytest) |
+| `test` | 31 testes (pytest) |
 | `pipeline` / `monitor` | pipeline completo / só monitoramento (envia ao Pushgateway se a stack estiver no ar) |
 | `findings` | reproduz as evidências da seção Achados técnicos |
 | `benchmark` | mede o throughput de inferência online × batch (`reports/throughput_benchmark.json`) |
@@ -157,7 +157,7 @@ flowchart LR
     AU -.-> F
     D & PF & F --> AL[Regras de alerta]
     AL --> L[Logs JSON] & M[MLflow] & PR[metrics.prom] & DB[Dashboard HTML]
-    PR --> PG[Pushgateway] --> PM[Prometheus<br/>11 regras de alerta] --> GF[Grafana<br/>dashboard as code]
+    PR --> PG[Pushgateway] --> PM[Prometheus<br/>13 regras de alerta] --> GF[Grafana<br/>dashboard as code]
     S --> C[Análise causal<br/>intervenções do]
     C --> DB
 ```
@@ -268,17 +268,18 @@ Duas camadas complementares, comparando cada lote de produção com a referênci
 
 | Camada | Onde | Conteúdo |
 |---|---|---|
-| **Logs estruturados** | `logs/pipeline.jsonl` | 1 evento JSON por início/fim de etapa: `ts, level, run_id, stage, status, duration_ms, batch, rows, …` + todos os alertas. Pronto para Datadog / Loki / CloudWatch. |
+| **Logs estruturados** | `logs/pipeline.jsonl` | 1 evento JSON por início/fim de etapa: `ts, level, run_id, stage, status, duration_ms, cpu_seconds, memory_peak_mb, batch, rows, …` + todos os alertas. Pronto para Datadog / Loki / CloudWatch. |
 | **MLflow** (`mlflow.db`) | experimento `sentrix-training` | parâmetros, métricas do holdout, hash SHA-256 dos dados de referência, modelo e importâncias (linhagem) |
 | | experimento `sentrix-monitoring` | 1 run pai por execução + 1 run filho por lote com todas as métricas, PSI por feature, alertas e o HTML do Evidently; métricas `timeline_*` com `step` = mês para gráficos no UI |
 | **Prometheus** | `reports/metrics.prom` → Pushgateway → Prometheus | gauges por lote: `credit_pipeline_batch_validation_passed`, `credit_contract_violations{rule}`, `credit_feature_psi{feature}`, `credit_data_drift_share`, `credit_prediction_psi`, `credit_model_auc`, `credit_model_baseline{metric}`, `credit_observed_default_rate`, `credit_approval_rate`, `credit_disparate_impact`, `credit_model_inference_latency_ms`, `credit_pipeline_last_success_timestamp_seconds` |
-| **Grafana** | `monitoring/grafana/` | dashboard provisionado (gerado por `generate_dashboard.py`): KPIs, AUC/drift/score por lote, PSI por feature com seletor de lote, default e aprovação, fairness, latência, violações do contrato por regra e alertas disparados |
+| | `reports/operations.prom` → Pushgateway (job próprio) → Prometheus | infraestrutura por etapa: `credit_pipeline_stage_success`, `credit_pipeline_stage_duration_seconds`, `credit_pipeline_stage_cpu_cores`, `credit_pipeline_stage_memory_peak_bytes` |
+| **Grafana** | `monitoring/grafana/` | dashboard provisionado (gerado por `generate_dashboard.py`): KPIs, AUC/drift/score por lote, PSI por feature com seletor de lote, default e aprovação, fairness, latência, violações do contrato por regra, alertas disparados e infraestrutura do pipeline (resultado, duração, CPU e memória) |
 | **Dashboard** | `reports/monitoring_dashboard.html` | KPIs, AUC × inadimplência, drift por mês, heatmap PSI feature × mês, decomposição causal, latência/volume, fairness, execuções por etapa (lidas dos logs), tabela de lotes e de alertas com links para cada relatório Evidently |
 | **Alertas** | `reports/alerts.json` + logs | 36 alertas na execução de referência (12 críticos, 24 warnings) |
 
 ### Regras de alerta no Prometheus
 
-`monitoring/prometheus/alerts.yml` replica as regras do relatório Python — as duas camadas produzem os mesmos **36 alertas**:
+`monitoring/prometheus/alerts.yml` replica as regras do relatório Python — as duas camadas produzem os mesmos **36 alertas** — e acrescenta 4 regras de operação:
 
 | Alerta | Expressão (resumo) | Severidade |
 |---|---|---|
@@ -290,9 +291,11 @@ Duas camadas complementares, comparando cada lote de produção com a referênci
 | `SentrixLabelDrift` | \|default observado − referência\| ≥ 0,05 | warning |
 | `SentrixFairnessDisparateImpact` | `credit_disparate_impact < 0.80` | warning |
 | `SentrixPipelineStale` | última execução há mais de 35 dias | warning |
+| `SentrixPipelineFailed` | última execução terminou com falha | critical |
+| `SentrixPipelineMemoryHigh` | pico de memória acima de 1 GiB (`config.MEMORY_BUDGET_MB`) | warning |
 | `SentrixPushgatewayDown` | `up{job="pushgateway"} == 0` por 1 min | critical |
 
-`alerts_test.yml` tem 7 grupos de teste para o `promtool` com valores reais do pipeline. Ele cobre casos que **devem** disparar, casos que **não** devem (AUC 0,752 fica acima do limite, PSI 0,02 é estável, pipeline com 30 dias) e a janela `for: 1m`. Também foi feito um teste de mutação: subir o limite crítico de PSI para 0,40 faz o `promtool` falhar, o que prova que os testes pegam regressões.
+`alerts_test.yml` tem 9 grupos de teste para o `promtool` com valores reais do pipeline. Ele cobre casos que **devem** disparar, casos que **não** devem (AUC 0,752 fica acima do limite, PSI 0,02 é estável, pipeline com 30 dias) e a janela `for: 1m`. Também foi feito um teste de mutação: subir o limite crítico de PSI para 0,40 faz o `promtool` falhar, o que prova que os testes pegam regressões.
 
 ### Métricas de saúde definidas
 
@@ -300,7 +303,9 @@ Duas camadas complementares, comparando cada lote de produção com a referênci
 |---|---|---|
 | Status do contrato por lote | pipeline | lote bloqueado → **CRITICAL** `data_contract` |
 | Volume (linhas por lote) e falhas de validação | pipeline | registrado; lote < 100 linhas viola R10 |
-| Duração por etapa (`duration_ms`) e status | pipeline / infra | etapa `failed` vira evento `ERROR` com `error_type` |
+| Duração por etapa e status | pipeline / infra | etapa `failed` vira evento `ERROR` com `error_type`; execução com falha → **CRITICAL** `SentrixPipelineFailed` |
+| CPU por etapa (núcleos ocupados) | infra | registrada |
+| Pico de memória por etapa | infra | > 1 GiB → WARNING `SentrixPipelineMemoryHigh` |
 | Latência de inferência (ms por lote e por 1k linhas) | infra | registrada (≈ 5 ms / 2.500 linhas) |
 | PSI por feature | modelo — data drift | ≥ 0,10 WARNING · ≥ 0,20 CRITICAL |
 | % de features com PSI crítico | modelo — dataset drift | ≥ 30% CRITICAL |
@@ -308,6 +313,17 @@ Duas camadas complementares, comparando cada lote de produção com a referênci
 | AUC com labels atrasados | modelo — concept drift | queda ≥ 0,05 vs. baseline → CRITICAL |
 | Taxa de default observada | label drift | variação ≥ 5 p.p. → WARNING |
 | Disparate impact por sexo | governança | < 0,80 → WARNING |
+
+### Infraestrutura do pipeline
+
+Cada etapa mede a própria duração, a CPU e o pico de memória (`src/resources.py`, dentro do `stage()` que já gera os logs). No fim da execução os números vão para `reports/operations.json`, para o Prometheus e para o Grafana:
+
+![Infraestrutura do pipeline no Grafana](docs/assets/grafana_infra.png)
+
+* **O pipeline completo leva 33 s, usa em média 1 núcleo e chega a 408 MB.** O limite de alerta (1 GiB) é cerca do dobro do pico medido.
+* **O gargalo é a detecção de drift**, com 19 s (58% do total), por causa dos relatórios do Evidently. O treino leva 2,6 s e a inferência dos 6 lotes, 0,04 s.
+* **Uma execução que falha também avisa.** As métricas de infraestrutura são enviadas mesmo quando o pipeline quebra, em um job separado no Pushgateway. Assim o alerta dispara na hora, sem apagar as métricas do modelo da última execução boa. Antes, uma falha só apareceria pelo alerta de 35 dias sem execução. Testado na stack com uma falha simulada na ingestão.
+* **Limites da medição:** a memória é lida a cada 50 ms, então um pico mais curto pode escapar. A CPU de etapas com menos de 0,5 s não é publicada, porque o relógio do sistema não tem resolução para medi-la.
 
 ### Throughput de inferência: online × batch
 
@@ -328,7 +344,7 @@ Medido em Windows 10, CPU AMD de 6 núcleos, XGBoost 3.2.0:
 * **Batch é ~3.000× mais eficiente por linha** que o online ingênuo (0,82 contra 2.493 ms por 1k linhas). Até ~128 linhas, a latência por chamada quase não muda (~2 ms): o custo é fixo por chamada, não por linha.
 * **Paralelismo só compensa em lotes grandes.** Com 2.048 linhas ou mais, 6 threads rendem 2,7× a 3,9× mais. Em chamadas pequenas não há ganho, e a disputa entre threads aumenta a variância do p95. Uma API online deve rodar com 1 thread por worker e escalar com processos (ex.: workers do Gunicorn).
 * **No online, ~90% do custo é o pandas, não o modelo.** Ver achado A9.
-* **Capacidade:** o lote mensal inteiro é pontuado em ~12 ms. Um único processo online ingênuo atende ~400 propostas/s com p95 < 3 ms; com o caminho otimizado, ~4.000/s.
+* **Capacidade:** os 6 lotes mensais juntos são pontuados em ~12 ms. Um único processo online ingênuo chega a ~400 propostas/s com p95 < 3 ms; com o caminho otimizado, ~4.000/s. Isso é o teto do modelo: o benchmark não inclui rede, fila nem validação da requisição, que uma API somaria.
 
 ### Linha do tempo dos alertas
 
@@ -562,6 +578,7 @@ O benchmark de throughput mostrou que pontuar 1 linha leva ~2 ms, quase o mesmo 
 │   ├── portal.py            # portal HTML do GitHub Pages
 │   ├── technical_findings.py # evidências da seção Achados técnicos
 │   ├── reproducibility.py   # checagem de reprodutibilidade contra a evidência versionada
+│   ├── resources.py         # CPU e memória por etapa do pipeline
 │   ├── benchmark.py         # throughput de inferência online × batch
 │   └── pipeline.py          # orquestração ponta a ponta
 ├── tests/                   # pytest
@@ -569,7 +586,7 @@ O benchmark de throughput mostrou que pontuar 1 linha leva ~2 ms, quase o mesmo 
 ├── models/                  # modelo + metadados (versão, hash dos dados, métricas)
 ├── logs/pipeline.jsonl      # logs estruturados
 ├── monitoring/
-│   ├── prometheus/          # prometheus.yml, alerts.yml (11 regras), alerts_test.yml (promtool)
+│   ├── prometheus/          # prometheus.yml, alerts.yml (13 regras), alerts_test.yml (promtool)
 │   └── grafana/             # provisioning, dashboards/sentrix.json, generate_dashboard.py
 ├── docker-compose.yml       # Pushgateway + Prometheus + Grafana
 ├── site/ (gerado)           # portal do GitHub Pages (python -m src.portal)
@@ -584,7 +601,7 @@ O benchmark de throughput mostrou que pontuar 1 linha leva ~2 ms, quase o mesmo 
 
 | O quê | Versão | Onde |
 |---|---|---|
-| Projeto SENTRIX | **1.6.1** ([SemVer](https://semver.org/lang/pt-BR/)) | tags git `v1.0.0` … `v1.6.1` e [Releases](https://github.com/vdfs89/sentrix-ml/releases) · `pyproject.toml` · `src/__init__.py` · [`CHANGELOG.md`](CHANGELOG.md) |
+| Projeto SENTRIX | **1.7.0** ([SemVer](https://semver.org/lang/pt-BR/)) | tags git `v1.0.0` … `v1.7.0` e [Releases](https://github.com/vdfs89/sentrix-ml/releases) · `pyproject.toml` · `src/__init__.py` · [`CHANGELOG.md`](CHANGELOG.md) |
 | Modelo `credit-scoring-xgb` | 1.0.0 | `models/model_metadata.json` + MLflow (com hash SHA-256 dos dados de treino) |
 | Contrato de dados | `credit_scoring_input_contract_v1` | `src/contracts.py` |
 | Python | 3.11 | CI e ambiente local |

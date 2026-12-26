@@ -6,6 +6,18 @@ Versões independentes:
 - **Projeto SENTRIX** — tags git `vX.Y.Z` e `src/__init__.py::__version__`.
 - **Modelo** `credit-scoring-xgb` — `models/model_metadata.json::version` (muda só quando o modelo é retreinado).
 
+## [1.7.0] — 2026-12-25
+
+### Adicionado
+- **Infraestrutura do pipeline:** duração, CPU, pico de memória e resultado de cada etapa nos logs, em `reports/operations.json` e no Prometheus (`src/resources.py`, dependência `psutil`).
+- Seção **Infraestrutura do pipeline** no dashboard do Grafana, com 7 painéis.
+- Alertas `SentrixPipelineFailed` (critical) e `SentrixPipelineMemoryHigh` (warning, acima de 1 GiB), com testes no `promtool`. Agora são 13 regras.
+- Uma execução que falha também envia métricas, em um job próprio do Pushgateway, sem apagar as do modelo.
+- Requisito NF-08 na SPEC e 5 testes (agora são 31).
+
+### Corrigido
+- README › Throughput: os ~12 ms são dos 6 lotes mensais juntos, não de um lote. A seção também deixa claro que os números são o teto do modelo, sem rede nem fila.
+
 ## [1.6.1] — 2026-12-24
 
 ### Removido
@@ -117,6 +129,7 @@ Versões independentes:
 - README com governança e LGPD e CI no GitHub Actions.
 - Identidade SENTRIX e capa.
 
+[1.7.0]: https://github.com/vdfs89/sentrix-ml/compare/v1.6.1...v1.7.0
 [1.6.1]: https://github.com/vdfs89/sentrix-ml/compare/v1.6.0...v1.6.1
 [1.6.0]: https://github.com/vdfs89/sentrix-ml/compare/v1.5.3...v1.6.0
 [1.5.3]: https://github.com/vdfs89/sentrix-ml/compare/v1.5.2...v1.5.3

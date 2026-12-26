@@ -44,7 +44,7 @@ Legenda: ✅ atendido · ➕ além do pedido.
 | RQ-20 | E2 — Identificar via testes estatísticos quais features sofreram drift | PSI/KS por feature, severidade e precisão contra o gabarito | `reports/technical_findings.json` › F3 | `test_detection_flags_only_intentionally_drifted_features` |
 | RQ-21 | E3 — Centralizar logs (sucesso/falha de ingestão e transformação) e resultados de drift | logs JSON por etapa (`stage()`), MLflow por lote | `logs/pipeline.jsonl`, MLflow `sentrix-monitoring` | — |
 | RQ-22 | E3 — Rastreamento (MLflow) **ou** dashboard de métricas | **ambos**: MLflow + Prometheus/Grafana como código | `mlflow.db`, `docker-compose.yml`, `monitoring/` | `promtool test rules` (CI) ➕ |
-| RQ-23 | E3 — Definir e documentar métricas de saúde | README › Etapa 3 (status, latência, volume, alertas, drift) | README | `test_registry_exposes_metrics_used_by_alert_rules` |
+| RQ-23 | E3 — Definir e documentar métricas de saúde | README › Etapa 3 (status, latência, volume, CPU, memória, alertas, drift) | README, `reports/operations.json` | `test_registry_exposes_metrics_used_by_alert_rules`, `tests/test_operations.py` |
 | RQ-24 | E4 — Plano de proteção de dados: PII, base legal, retenção | README › Etapa 4 | README | — |
 | RQ-25 | E4 — Documentação de causalidade | `src/causal_analysis.py` (intervenções do(·)) + README › Análise causal | `reports/causal_analysis.json` | — |
 
@@ -54,11 +54,12 @@ Legenda: ✅ atendido · ➕ além do pedido.
 |---|---|---|
 | NF-01 | Reprodutibilidade | seed 42, versões exatas (`requirements.txt`), imagens Docker com tag fixa. Na mesma plataforma, o pipeline do zero gera números idênticos. Entre plataformas, os dados e o PSI batem exatamente, e as métricas do modelo ficam dentro de uma tolerância verificada no CI por `src/reproducibility.py` (README › A8) |
 | NF-02 | Privacy by Default | PII pseudonimizada na ingestão; schema estrito (R9); `data/` e audit store fora do git; logs sem PII |
-| NF-03 | Monitoramento não pode derrubar o pipeline | falha no Pushgateway só gera WARNING (`export_prometheus`) |
+| NF-03 | Monitoramento não pode derrubar o pipeline | falha no Pushgateway só gera WARNING (`monitoring._push`) |
 | NF-04 | Alertas como código testado | `alerts.yml` + `alerts_test.yml` (promtool) no CI, paridade de 36 alertas com o relatório Python |
 | NF-05 | Coexistência com outras stacks | portas 3100/9190 configuráveis por variável de ambiente |
 | NF-06 | Versionamento independente | projeto (SemVer/tags), modelo (`model_metadata.json`), contrato (`_v1`) |
 | NF-07 | Capacidade de inferência medida | throughput e latência online × batch, com 1 thread e todos os núcleos, em `reports/throughput_benchmark.json` (`src/benchmark.py`, `make benchmark`). O caminho online otimizado precisa dar as mesmas probabilidades (`test_numpy_path_gives_the_same_predictions`) |
+| NF-08 | Falha visível na hora | uma execução que quebra envia o próprio status, duração, CPU e memória em um job separado do Pushgateway e dispara `SentrixPipelineFailed`, sem apagar as métricas da última execução boa (`export_operations`, `test_failed_pipeline_still_reports_to_its_own_job`) |
 
 ## 6. Critérios de avaliação × onde olhar
 
