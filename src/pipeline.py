@@ -29,8 +29,16 @@ from .drift_detection import evidently_report, feature_drift_table, psi
 from .drift_simulation import batch_path, run_simulation
 from .fairness import disparate_impact, load_protected
 from .ingestion import run_ingestion
-from .logging_utils import RUN_ID, get_logger, log_event, stage
-from .monitoring import emit_alerts, evaluate_alerts, export_prometheus, save_json, setup_mlflow
+from .logging_utils import RUN_ID, STAGE_RUNS, get_logger, log_event, stage
+from .monitoring import (
+    emit_alerts,
+    evaluate_alerts,
+    export_operations,
+    export_prometheus,
+    save_json,
+    setup_mlflow,
+)
+from .resources import aggregate_stages
 from .train import classification_metrics, load_model, run_training, score
 from .validation import make_corrupted_batch, validate_batch
 
@@ -207,12 +215,15 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Credit scoring sustainment pipeline")
     parser.add_argument("--monitor", action="store_true", help="only run monitoring stage")
     args = parser.parse_args()
-    with stage(logger, "pipeline", run_id=RUN_ID):
-        if not args.monitor:
-            run_ingestion()
-            run_training()
-            run_simulation()
-        run_monitoring()
+    try:
+        with stage(logger, "pipeline", run_id=RUN_ID):
+            if not args.monitor:
+                run_ingestion()
+                run_training()
+                run_simulation()
+            run_monitoring()
+    finally:  # a failed run must also reach the operator
+        export_operations(aggregate_stages(STAGE_RUNS))
 
 
 if __name__ == "__main__":

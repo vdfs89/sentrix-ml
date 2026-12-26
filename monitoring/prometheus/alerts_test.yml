@@ -162,3 +162,47 @@ tests:
             exp_annotations:
               summary: "Pushgateway fora do ar"
               description: "Métricas do pipeline não estão chegando ao Prometheus."
+
+  # 8. Failed run and memory above the 1 GiB budget. Other failed stages must not add alerts.
+  - interval: 1m
+    input_series:
+      - series: 'credit_pipeline_stage_success{job="sentrix_operations",stage="pipeline"}'
+        values: "0x5"
+      - series: 'credit_pipeline_stage_success{job="sentrix_operations",stage="training"}'
+        values: "0x5"
+      - series: 'credit_pipeline_stage_memory_peak_bytes{job="sentrix_operations",stage="pipeline"}'
+        values: "1610612736x5"
+      - series: 'credit_pipeline_memory_budget_bytes{job="sentrix_operations"}'
+        values: "1073741824x5"
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: SentrixPipelineFailed
+        exp_alerts:
+          - exp_labels: {severity: critical, area: operations, job: sentrix_operations, stage: pipeline}
+            exp_annotations:
+              summary: "A última execução do pipeline falhou"
+              description: "As métricas do modelo são da última execução bem-sucedida. Veja a etapa que falhou no Grafana e em logs/pipeline.jsonl."
+      - eval_time: 1m
+        alertname: SentrixPipelineMemoryHigh
+        exp_alerts:
+          - exp_labels: {severity: warning, area: operations, job: sentrix_operations, stage: pipeline}
+            exp_annotations:
+              summary: "Pipeline acima do limite de memória"
+              description: "Pico de 1.5GiB na última execução."
+
+  # 9. Healthy run (real values: success, 430 MB) -> no operations alert.
+  - interval: 1m
+    input_series:
+      - series: 'credit_pipeline_stage_success{job="sentrix_operations",stage="pipeline"}'
+        values: "1x5"
+      - series: 'credit_pipeline_stage_memory_peak_bytes{job="sentrix_operations",stage="pipeline"}'
+        values: "450887680x5"
+      - series: 'credit_pipeline_memory_budget_bytes{job="sentrix_operations"}'
+        values: "1073741824x5"
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: SentrixPipelineFailed
+        exp_alerts: []
+      - eval_time: 1m
+        alertname: SentrixPipelineMemoryHigh
+        exp_alerts: []

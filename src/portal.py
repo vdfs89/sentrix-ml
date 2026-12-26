@@ -266,7 +266,7 @@ footer {{ border-top:1px solid var(--line); margin-top:48px; padding:20px 0 32px
     <div class="grid">
       <article class="card"><h3>Contrato de dados</h3><p>Pandera com 10 regras rígidas e schema estrito: lote inválido é bloqueado e vai para quarentena, inclusive se trouxer CPF.</p></article>
       <article class="card"><h3>Drift</h3><p>6 meses simulados (inflação, novo perfil, concept drift). PSI por quantis, KS e relatórios Evidently por mês.</p></article>
-      <article class="card"><h3>Observabilidade</h3><p>Logs JSON por etapa, MLflow por lote, Pushgateway → Prometheus (11 regras testadas com promtool) → Grafana.</p></article>
+      <article class="card"><h3>Observabilidade</h3><p>Logs JSON por etapa, MLflow por lote, Pushgateway → Prometheus (13 regras testadas com promtool) → Grafana.</p></article>
       <article class="card"><h3>Governança</h3><p>Pseudonimização HMAC, atributos protegidos fora do modelo, base legal (art. 7º X e art. 20), retenção e auditoria de viés.</p></article>
     </div>
   </section>

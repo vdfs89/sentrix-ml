@@ -169,16 +169,63 @@ def export_prometheus(
     """
     reg = build_registry(records, alerts, baseline)
     write_to_textfile(str(config.REPORTS_DIR / "metrics.prom"), reg)
+    _push(reg, job="sentrix_pipeline")
+
+
+def build_operations_registry(stages: list[dict[str, Any]]) -> CollectorRegistry:
+    """Translate the per-stage summaries of one run into Prometheus gauges."""
+    reg = CollectorRegistry()
+    g_ok = Gauge(
+        "credit_pipeline_stage_success", "0 if the stage failed in the last run", ["stage"], registry=reg
+    )
+    g_time = Gauge(
+        "credit_pipeline_stage_duration_seconds",
+        "Total time of the stage in the last run",
+        ["stage"],
+        registry=reg,
+    )
+    g_cpu = Gauge("credit_pipeline_stage_cpu_cores", "Average busy CPU cores", ["stage"], registry=reg)
+    g_mem = Gauge(
+        "credit_pipeline_stage_memory_peak_bytes",
+        "Peak resident memory of the process",
+        ["stage"],
+        registry=reg,
+    )
+    g_budget = Gauge("credit_pipeline_memory_budget_bytes", "Memory budget of the pipeline", registry=reg)
+    for s in stages:
+        g_ok.labels(s["stage"]).set(0 if s["failed"] else 1)
+        g_time.labels(s["stage"]).set(s["duration_seconds"])
+        g_mem.labels(s["stage"]).set(s["memory_peak_mb"] * 2**20)
+        if s["cpu_cores"] is not None:
+            g_cpu.labels(s["stage"]).set(s["cpu_cores"])
+    g_budget.set(config.MEMORY_BUDGET_MB * 2**20)
+    return reg
+
+
+def export_operations(stages: list[dict[str, Any]]) -> None:
+    """Write and push the infrastructure metrics of the run, whether it succeeded or failed.
+
+    They use their own Pushgateway job: a failed run then reports its failure without erasing the
+    model metrics of the last good run.
+    """
+    save_json(stages, "operations.json")
+    reg = build_operations_registry(stages)
+    write_to_textfile(str(config.REPORTS_DIR / "operations.prom"), reg)
+    _push(reg, job="sentrix_operations")
+
+
+def _push(reg: CollectorRegistry, job: str) -> None:
     gateway = os.getenv(config.PUSHGATEWAY_ENV)
     if gateway:
         try:
-            push_to_gateway(gateway, job="sentrix_pipeline", registry=reg, timeout=5)
+            push_to_gateway(gateway, job=job, registry=reg, timeout=5)
             log_event(
                 logger,
                 logging.INFO,
                 "metrics pushed",
                 stage="prometheus_push",
                 status="success",
+                job=job,
                 gateway=gateway,
             )
         except OSError as exc:  # monitoring must never break the pipeline
@@ -188,6 +235,7 @@ def export_prometheus(
                 f"pushgateway unreachable: {exc}",
                 stage="prometheus_push",
                 status="failed",
+                job=job,
                 gateway=gateway,
             )
 

@@ -50,8 +50,11 @@ def stat(
     th: dict | None = None,
     decimals: int | None = None,
     desc: str = "",
+    mappings: dict[str, str] | None = None,
 ) -> dict:
     defaults = {"unit": unit, "thresholds": th or thresholds((None, BLUE)), "color": {"mode": "thresholds"}}
+    if mappings:
+        defaults["mappings"] = [{"type": "value", "options": {k: {"text": v} for k, v in mappings.items()}}]
     if decimals is not None:
         defaults["decimals"] = decimals
     return {
@@ -376,6 +379,91 @@ def build() -> dict:
             10,
             ["severity", "alertname", "batch", "feature"],
             rename={"batch": "lote"},
+        ),
+    ]
+    y += 10
+    p.append(row("Infraestrutura do pipeline (última execução)", y))
+    y += 1
+    stages = '{stage!~"pipeline|batch_monitoring"}'  # the two that only wrap other stages
+    p += [
+        stat(
+            "Resultado da execução",
+            'credit_pipeline_stage_success{stage="pipeline"}',
+            0,
+            y,
+            w=6,
+            th=thresholds((None, RED), (1, GREEN)),
+            mappings={"1": "Sucesso", "0": "Falhou"},
+        ),
+        stat(
+            "Duração total",
+            'credit_pipeline_stage_duration_seconds{stage="pipeline"}',
+            6,
+            y,
+            w=6,
+            unit="s",
+            decimals=1,
+        ),
+        stat(
+            "CPU média (núcleos)",
+            'credit_pipeline_stage_cpu_cores{stage="pipeline"}',
+            12,
+            y,
+            w=6,
+            decimals=2,
+        ),
+        stat(
+            "Pico de memória",
+            'credit_pipeline_stage_memory_peak_bytes{stage="pipeline"}',
+            18,
+            y,
+            w=6,
+            unit="bytes",
+            decimals=0,
+            th=thresholds((None, GREEN), (2**30, ORANGE)),
+            desc="Laranja acima de 1 GiB (config.MEMORY_BUDGET_MB).",
+        ),
+    ]
+    y += 4
+    p += [
+        bars(
+            "Duração por etapa",
+            f"sort_desc(credit_pipeline_stage_duration_seconds{stages})",
+            "{{stage}}",
+            0,
+            y,
+            8,
+            10,
+            "s",
+            thresholds((None, BLUE)),
+            decimals=2,
+            desc="Etapas que rodam uma vez por lote aparecem somadas.",
+        ),
+        bars(
+            "CPU por etapa (núcleos ocupados)",
+            f"sort_desc(credit_pipeline_stage_cpu_cores{stages})",
+            "{{stage}}",
+            8,
+            y,
+            8,
+            10,
+            "none",
+            thresholds((None, BLUE)),
+            decimals=2,
+            desc="Etapas com menos de 0,5 s ficam de fora: o relógio de CPU não tem resolução para medi-las.",
+        ),
+        bars(
+            "Pico de memória por etapa",
+            f"sort_desc(credit_pipeline_stage_memory_peak_bytes{stages})",
+            "{{stage}}",
+            16,
+            y,
+            8,
+            10,
+            "bytes",
+            thresholds((None, GREEN), (2**30, ORANGE)),
+            decimals=0,
+            desc="Memória do processo inteiro enquanto a etapa rodava.",
         ),
     ]
     return {

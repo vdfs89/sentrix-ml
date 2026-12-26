@@ -1,0 +1,92 @@
+[
+  {
+    "stage": "ingestion",
+    "runs": 1,
+    "failed": 0,
+    "duration_seconds": 0.692,
+    "cpu_seconds": 0.594,
+    "memory_peak_mb": 242.7,
+    "cpu_cores": 0.86
+  },
+  {
+    "stage": "data_validation",
+    "runs": 8,
+    "failed": 0,
+    "duration_seconds": 0.34,
+    "cpu_seconds": 0.344,
+    "memory_peak_mb": 394.9,
+    "cpu_cores": null
+  },
+  {
+    "stage": "training",
+    "runs": 1,
+    "failed": 0,
+    "duration_seconds": 2.635,
+    "cpu_seconds": 4.188,
+    "memory_peak_mb": 282.2,
+    "cpu_cores": 1.59
+  },
+  {
+    "stage": "drift_simulation",
+    "runs": 1,
+    "failed": 0,
+    "duration_seconds": 0.259,
+    "cpu_seconds": 0.469,
+    "memory_peak_mb": 287.2,
+    "cpu_cores": null
+  },
+  {
+    "stage": "inference",
+    "runs": 6,
+    "failed": 0,
+    "duration_seconds": 0.035,
+    "cpu_seconds": 0.204,
+    "memory_peak_mb": 394.9,
+    "cpu_cores": null
+  },
+  {
+    "stage": "drift_detection",
+    "runs": 6,
+    "failed": 0,
+    "duration_seconds": 19.176,
+    "cpu_seconds": 20.437,
+    "memory_peak_mb": 404.0,
+    "cpu_cores": 1.07
+  },
+  {
+    "stage": "batch_monitoring",
+    "runs": 7,
+    "failed": 0,
+    "duration_seconds": 28.055,
+    "cpu_seconds": 23.094,
+    "memory_peak_mb": 408.1,
+    "cpu_cores": 0.82
+  },
+  {
+    "stage": "causal_analysis",
+    "runs": 1,
+    "failed": 0,
+    "duration_seconds": 0.323,
+    "cpu_seconds": 1.406,
+    "memory_peak_mb": 399.7,
+    "cpu_cores": null
+  },
+  {
+    "stage": "dashboard",
+    "runs": 1,
+    "failed": 0,
+    "duration_seconds": 0.658,
+    "cpu_seconds": 0.766,
+    "memory_peak_mb": 395.8,
+    "cpu_cores": 1.16
+  },
+  {
+    "stage": "pipeline",
+    "runs": 1,
+    "failed": 0,
+    "duration_seconds": 33.188,
+    "cpu_seconds": 31.5,
+    "memory_peak_mb": 408.1,
+    "cpu_cores": 0.95
+  }
+]

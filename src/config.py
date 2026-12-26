@@ -80,6 +80,7 @@ DRIFT_SHARE_CRITICAL = 0.30  # share of features with PSI >= PSI_CRITICAL
 AUC_DROP_CRITICAL = 0.05  # absolute AUC drop vs. reference holdout
 DEFAULT_RATE_SHIFT_WARNING = 0.05  # absolute shift in observed default rate (label drift)
 DISPARATE_IMPACT_MIN = 0.80  # four-fifths rule for fairness audit
+MEMORY_BUDGET_MB = 1024  # alert above this peak memory (about twice the measured peak of a run)
 
 # --- Simulated economic scenario (one entry per production month) ---------------------------
 # inflation: bills grow, real payments shrink | new_profile_share: influx of young, low-limit clients

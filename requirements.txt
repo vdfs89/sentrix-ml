@@ -1,4 +1,4 @@
-# Exact versions tested with Python 3.11 (pipeline + 17 tests). Upgrade deliberately:
+# Exact versions tested with Python 3.11 (pipeline + test suite). Upgrade deliberately:
 # pandas 3.x breaks Evidently 0.7 and the OpenML ARFF parser (see README > Achados técnicos).
 pandas==2.3.3
 numpy==2.4.6
@@ -10,4 +10,5 @@ evidently==0.7.23
 mlflow==3.18.0
 plotly==5.24.1
 prometheus-client==0.26.0
+psutil==7.2.2
 pytest==9.2.0

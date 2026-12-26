@@ -100,6 +100,24 @@ groups:
           summary: "Pipeline de monitoramento sem execução há mais de 35 dias"
           description: "Lotes mensais podem não estar sendo monitorados."
 
+      - alert: SentrixPipelineFailed
+        expr: credit_pipeline_stage_success{stage="pipeline"} == 0
+        labels:
+          severity: critical
+          area: operations
+        annotations:
+          summary: "A última execução do pipeline falhou"
+          description: "As métricas do modelo são da última execução bem-sucedida. Veja a etapa que falhou no Grafana e em logs/pipeline.jsonl."
+
+      - alert: SentrixPipelineMemoryHigh
+        expr: credit_pipeline_stage_memory_peak_bytes{stage="pipeline"} > on(job) group_left() credit_pipeline_memory_budget_bytes
+        labels:
+          severity: warning
+          area: operations
+        annotations:
+          summary: "Pipeline acima do limite de memória"
+          description: "Pico de {{ $value | humanize1024 }}B na última execução."
+
       - alert: SentrixPushgatewayDown
         expr: up{job="pushgateway"} == 0
         for: 1m

@@ -1,0 +1,47 @@
+# HELP credit_pipeline_stage_success 0 if the stage failed in the last run
+# TYPE credit_pipeline_stage_success gauge
+credit_pipeline_stage_success{stage="ingestion"} 1.0
+credit_pipeline_stage_success{stage="data_validation"} 1.0
+credit_pipeline_stage_success{stage="training"} 1.0
+credit_pipeline_stage_success{stage="drift_simulation"} 1.0
+credit_pipeline_stage_success{stage="inference"} 1.0
+credit_pipeline_stage_success{stage="drift_detection"} 1.0
+credit_pipeline_stage_success{stage="batch_monitoring"} 1.0
+credit_pipeline_stage_success{stage="causal_analysis"} 1.0
+credit_pipeline_stage_success{stage="dashboard"} 1.0
+credit_pipeline_stage_success{stage="pipeline"} 1.0
+# HELP credit_pipeline_stage_duration_seconds Total time of the stage in the last run
+# TYPE credit_pipeline_stage_duration_seconds gauge
+credit_pipeline_stage_duration_seconds{stage="ingestion"} 0.692
+credit_pipeline_stage_duration_seconds{stage="data_validation"} 0.34
+credit_pipeline_stage_duration_seconds{stage="training"} 2.635
+credit_pipeline_stage_duration_seconds{stage="drift_simulation"} 0.259
+credit_pipeline_stage_duration_seconds{stage="inference"} 0.035
+credit_pipeline_stage_duration_seconds{stage="drift_detection"} 19.176
+credit_pipeline_stage_duration_seconds{stage="batch_monitoring"} 28.055
+credit_pipeline_stage_duration_seconds{stage="causal_analysis"} 0.323
+credit_pipeline_stage_duration_seconds{stage="dashboard"} 0.658
+credit_pipeline_stage_duration_seconds{stage="pipeline"} 33.188
+# HELP credit_pipeline_stage_cpu_cores Average busy CPU cores
+# TYPE credit_pipeline_stage_cpu_cores gauge
+credit_pipeline_stage_cpu_cores{stage="ingestion"} 0.86
+credit_pipeline_stage_cpu_cores{stage="training"} 1.59
+credit_pipeline_stage_cpu_cores{stage="drift_detection"} 1.07
+credit_pipeline_stage_cpu_cores{stage="batch_monitoring"} 0.82
+credit_pipeline_stage_cpu_cores{stage="dashboard"} 1.16
+credit_pipeline_stage_cpu_cores{stage="pipeline"} 0.95
+# HELP credit_pipeline_stage_memory_peak_bytes Peak resident memory of the process
+# TYPE credit_pipeline_stage_memory_peak_bytes gauge
+credit_pipeline_stage_memory_peak_bytes{stage="ingestion"} 2.544893952e+08
+credit_pipeline_stage_memory_peak_bytes{stage="data_validation"} 4.140826624e+08
+credit_pipeline_stage_memory_peak_bytes{stage="training"} 2.959081472e+08
+credit_pipeline_stage_memory_peak_bytes{stage="drift_simulation"} 3.011510272e+08
+credit_pipeline_stage_memory_peak_bytes{stage="inference"} 4.140826624e+08
+credit_pipeline_stage_memory_peak_bytes{stage="drift_detection"} 4.23624704e+08
+credit_pipeline_stage_memory_peak_bytes{stage="batch_monitoring"} 4.279238656e+08
+credit_pipeline_stage_memory_peak_bytes{stage="causal_analysis"} 4.191158272e+08
+credit_pipeline_stage_memory_peak_bytes{stage="dashboard"} 4.150263808e+08
+credit_pipeline_stage_memory_peak_bytes{stage="pipeline"} 4.279238656e+08
+# HELP credit_pipeline_memory_budget_bytes Memory budget of the pipeline
+# TYPE credit_pipeline_memory_budget_bytes gauge
+credit_pipeline_memory_budget_bytes 1.073741824e+09
