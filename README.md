@@ -320,7 +320,7 @@ Cada etapa mede a própria duração, a CPU e o pico de memória (`src/resources
 
 ![Infraestrutura do pipeline no Grafana](docs/assets/grafana_infra.png)
 
-* **O pipeline completo leva 33 s, usa em média 1 núcleo e chega a 408 MB.** O limite de alerta (1 GiB) é cerca do dobro do pico medido.
+* **O pipeline completo leva 33 s, usa em média 1 núcleo e chega a 408 MB.** O limite de alerta (1 GiB) é 2,5 vezes o pico medido.
 * **O gargalo é a detecção de drift**, com 19 s (58% do total), por causa dos relatórios do Evidently. O treino leva 2,6 s e a inferência dos 6 lotes, 0,04 s.
 * **Uma execução que falha também avisa.** As métricas de infraestrutura são enviadas mesmo quando o pipeline quebra, em um job separado no Pushgateway. Assim o alerta dispara na hora, sem apagar as métricas do modelo da última execução boa. Antes, uma falha só apareceria pelo alerta de 35 dias sem execução. Testado na stack com uma falha simulada na ingestão.
 * **Limites da medição:** a memória é lida a cada 50 ms, então um pico mais curto pode escapar. A CPU de etapas com menos de 0,5 s não é publicada, porque o relógio do sistema não tem resolução para medi-la.
@@ -601,7 +601,7 @@ O benchmark de throughput mostrou que pontuar 1 linha leva ~2 ms, quase o mesmo 
 
 | O quê | Versão | Onde |
 |---|---|---|
-| Projeto SENTRIX | **1.7.1** ([SemVer](https://semver.org/lang/pt-BR/)) | tags git `v1.0.0` … `v1.7.1` e [Releases](https://github.com/vdfs89/sentrix-ml/releases) · `pyproject.toml` · `src/__init__.py` · [`CHANGELOG.md`](CHANGELOG.md) |
+| Projeto SENTRIX | **1.7.2** ([SemVer](https://semver.org/lang/pt-BR/)) | tags git `v1.0.0` … `v1.7.2` e [Releases](https://github.com/vdfs89/sentrix-ml/releases) · `pyproject.toml` · `src/__init__.py` · [`CHANGELOG.md`](CHANGELOG.md) |
 | Modelo `credit-scoring-xgb` | 1.0.0 | `models/model_metadata.json` + MLflow (com hash SHA-256 dos dados de treino) |
 | Contrato de dados | `credit_scoring_input_contract_v1` | `src/contracts.py` |
 | Python | 3.11 | CI e ambiente local |

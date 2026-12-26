@@ -6,6 +6,11 @@ Versões independentes:
 - **Projeto SENTRIX** — tags git `vX.Y.Z` e `src/__init__.py::__version__`.
 - **Modelo** `credit-scoring-xgb` — `models/model_metadata.json::version` (muda só quando o modelo é retreinado).
 
+## [1.7.2] — 2026-12-25
+
+### Corrigido
+- README › Infraestrutura: o limite de alerta de memória é 2,5 vezes o pico medido, não cerca do dobro.
+
 ## [1.7.1] — 2026-12-25
 
 ### Alterado
@@ -134,6 +139,7 @@ Versões independentes:
 - README com governança e LGPD e CI no GitHub Actions.
 - Identidade SENTRIX e capa.
 
+[1.7.2]: https://github.com/vdfs89/sentrix-ml/compare/v1.7.1...v1.7.2
 [1.7.1]: https://github.com/vdfs89/sentrix-ml/compare/v1.7.0...v1.7.1
 [1.7.0]: https://github.com/vdfs89/sentrix-ml/compare/v1.6.1...v1.7.0
 [1.6.1]: https://github.com/vdfs89/sentrix-ml/compare/v1.6.0...v1.6.1
