@@ -47,10 +47,10 @@ Uma fintech de crédito tem um modelo de *credit scoring* em produção. Com inf
 ## Interface
 
 <p align="center">
-  <img src="docs/assets/grafana_demo.gif" alt="SENTRIX — dashboard Grafana: KPIs, AUC por lote, PSI por feature evoluindo de set/25 a dez/25 e alertas do Prometheus" width="100%">
+  <img src="docs/assets/grafana_demo.gif" alt="SENTRIX — dashboard Grafana: KPIs, AUC por lote, PSI por feature evoluindo de set/25 a dez/25, alertas do Prometheus e infraestrutura do pipeline" width="100%">
 </p>
 
-Dashboard **Grafana** da stack local (`make up`): KPIs, AUC e drift por lote, PSI por feature evoluindo de set/25 a dez/25 pelo seletor de lote, violações do contrato e alertas disparados no Prometheus.
+Dashboard **Grafana** da stack local (`make up`): KPIs, AUC e drift por lote, PSI por feature evoluindo de set/25 a dez/25 pelo seletor de lote, violações do contrato, alertas disparados no Prometheus e infraestrutura do pipeline (resultado, duração, CPU e memória).
 
 🔗 **Live:** [vdfs89.github.io/sentrix-ml](https://vdfs89.github.io/sentrix-ml/) — portal com o dashboard de monitoramento e os relatórios Evidently
 
@@ -601,7 +601,7 @@ O benchmark de throughput mostrou que pontuar 1 linha leva ~2 ms, quase o mesmo 
 
 | O quê | Versão | Onde |
 |---|---|---|
-| Projeto SENTRIX | **1.7.0** ([SemVer](https://semver.org/lang/pt-BR/)) | tags git `v1.0.0` … `v1.7.0` e [Releases](https://github.com/vdfs89/sentrix-ml/releases) · `pyproject.toml` · `src/__init__.py` · [`CHANGELOG.md`](CHANGELOG.md) |
+| Projeto SENTRIX | **1.7.1** ([SemVer](https://semver.org/lang/pt-BR/)) | tags git `v1.0.0` … `v1.7.1` e [Releases](https://github.com/vdfs89/sentrix-ml/releases) · `pyproject.toml` · `src/__init__.py` · [`CHANGELOG.md`](CHANGELOG.md) |
 | Modelo `credit-scoring-xgb` | 1.0.0 | `models/model_metadata.json` + MLflow (com hash SHA-256 dos dados de treino) |
 | Contrato de dados | `credit_scoring_input_contract_v1` | `src/contracts.py` |
 | Python | 3.11 | CI e ambiente local |

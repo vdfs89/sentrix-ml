@@ -247,7 +247,7 @@ footer {{ border-top:1px solid var(--line); margin-top:48px; padding:20px 0 32px
 
   <section>
     <h2>Grafana <small>stack local de observabilidade (<code>make up</code>): Pushgateway → Prometheus → Grafana</small></h2>
-    <div class="panel"><img class="demo" src="assets/grafana_demo.gif" alt="Dashboard Grafana do SENTRIX: KPIs, AUC por lote, PSI por feature mês a mês e alertas do Prometheus" loading="lazy"></div>
+    <div class="panel"><img class="demo" src="assets/grafana_demo.gif" alt="Dashboard Grafana do SENTRIX: KPIs, AUC por lote, PSI por feature mês a mês, alertas do Prometheus e infraestrutura do pipeline" loading="lazy"></div>
   </section>
 
   <section>
